@@ -33,7 +33,18 @@ export const WorkOrderView = z.object({
 	/** A ship of the branch is going under a live process right now. */
 	shipLive: z.boolean(),
 	/** The record's history, in recorded order. */
-	history: z.array(z.object({ at: z.string(), kind: z.enum(WorkOrderEventKind), detail: z.string() })),
+	history: z.array(
+		z.object({
+			at: z.string(),
+			kind: z.enum(WorkOrderEventKind),
+			/** The sentence the record keeps for the event. */
+			detail: z.string(),
+			/** The plans the event concerns, when the record names them. */
+			planIds: z.array(z.string()).optional(),
+			/** The commit the work order shipped as, on the event that records the ship. */
+			mergeCommit: z.string().optional(),
+		}),
+	),
 });
 
 export type WorkOrderView = z.infer<typeof WorkOrderView>;

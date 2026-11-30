@@ -1,6 +1,7 @@
 import { QueueBoardState, type QueueBoardTicket, type QueueView, queueLaneLabels } from '@lightsout/engine/contracts';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { AppNav } from '#src/components/site/AppNav.tsx';
 import { SitePageFrame } from '#src/components/site/SitePageFrame.tsx';
 import { SiteSection } from '#src/components/site/SiteSection.tsx';
 import { queueViewQueryOptions } from '#src/features/queue/queries/queueViewQueryOptions.ts';
@@ -63,6 +64,7 @@ export const QueueScreen = () => {
 
 	return (
 		<SitePageFrame>
+			<AppNav />
 			<h1 className="font-extrabold text-4xl text-drop-navy tracking-tight md:text-5xl">Queue</h1>
 			{view.drain === undefined ? <p className="text-muted-foreground">The queue has not run.</p> : <Drain drain={view.drain} />}
 		</SitePageFrame>

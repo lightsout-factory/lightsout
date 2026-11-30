@@ -109,7 +109,7 @@ describe('requestWorkOrderShip', () => {
 		expect(stored).toEqual(
 			expect.objectContaining({
 				shipRequest: expect.objectContaining({ planIds: ['001-search-basics', '002-fix-x'] }),
-				history: [expect.objectContaining({ kind: 'ship-requested' })],
+				history: [expect.objectContaining({ kind: 'ship-requested', planIds: ['001-search-basics', '002-fix-x'] })],
 			}),
 		);
 		expect(result).toEqual(expect.objectContaining({ record: stored }));

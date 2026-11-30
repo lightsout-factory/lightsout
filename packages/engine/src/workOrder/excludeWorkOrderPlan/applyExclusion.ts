@@ -34,6 +34,7 @@ export const applyExclusion = ({
 		detail: amending
 			? `plan ${target.id}'s implementation was recorded as removed from work order ${record.name}, verified at ${verifiedCommit}`
 			: `plan ${target.id} was excluded from work order ${record.name}: ${reason}`,
+		planIds: [target.id],
 		at,
 	});
 	const named = record.shipRequest?.planIds.includes(target.id) === true;

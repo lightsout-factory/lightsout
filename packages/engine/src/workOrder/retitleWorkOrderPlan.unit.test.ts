@@ -108,7 +108,10 @@ describe('retitleWorkOrderPlan', () => {
 				...seededRecord,
 				plans: [firstPlan, { ...secondPlan, title: 'Search, rewritten' }],
 				shipRequest,
-				history: [...seededRecord.history, { at: expect.any(String), kind: 'plan-retitled', detail: expect.stringContaining('002-beta-fix') }],
+				history: [
+					...seededRecord.history,
+					{ at: expect.any(String), kind: 'plan-retitled', detail: expect.stringContaining('002-beta-fix'), planIds: ['002-beta-fix'] },
+				],
 			},
 		});
 		expect(JSON.parse(readFileSync(recordPath, 'utf8'))).toEqual(

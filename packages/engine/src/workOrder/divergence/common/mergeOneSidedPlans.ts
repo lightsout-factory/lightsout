@@ -46,6 +46,7 @@ export const mergeOneSidedPlans = ({ kept, other, keptFrom, at }: Params): WorkO
 				at,
 				kind: WorkOrderEventKind.PlanAdded,
 				detail: `carried plan ${plan.id} over from the ${source} copy of the work order state while keeping the ${keptFrom} copy`,
+				planIds: [plan.id],
 			})),
 		],
 	};

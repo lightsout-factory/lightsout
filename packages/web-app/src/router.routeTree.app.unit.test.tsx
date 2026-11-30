@@ -1,12 +1,14 @@
 import { describe, expect, jest, test } from '@jest/globals';
-import { PlanWorkspaceView, type QueueView, type WorkOrderSummary, type WorkOrderView } from '@lightsout/engine';
+import { PlanEvidence, PlanWorkspaceView, type QueueView, type WorkOrderSummary, type WorkOrderView } from '@lightsout/engine';
 import { PlanProgress, WorkOrderEventKind, WorkOrderMode, WorkOrderStatus } from '@lightsout/engine/contracts';
 import { QueryClient } from '@tanstack/react-query';
 import { createRouter } from '@tanstack/react-router';
 import { screen } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { queueViewQueryOptions } from '#src/features/queue/queries/queueViewQueryOptions.ts';
+import { planEvidenceQueryOptions } from '#src/features/workOrders/queries/planEvidenceQueryOptions.ts';
 import { planWorkspaceQueryOptions } from '#src/features/workOrders/queries/planWorkspaceQueryOptions.ts';
+import { workOrderEvidenceQueryOptions } from '#src/features/workOrders/queries/workOrderEvidenceQueryOptions.ts';
 import { workOrderSummariesQueryOptions } from '#src/features/workOrders/queries/workOrderSummariesQueryOptions.ts';
 import { workOrderViewQueryOptions } from '#src/features/workOrders/queries/workOrderViewQueryOptions.ts';
 import { routeTree } from '#src/routeTree.gen.ts';
@@ -149,6 +151,11 @@ const setupAppPage = ({ id, params }: { id: string; params: Record<string, strin
 			{ queryKey: workOrderViewQueryOptions({ name: workOrderName }).queryKey, data: workOrderView },
 			{ queryKey: planWorkspaceQueryOptions({ workOrder: workOrderName, plan: planId }).queryKey, data: workspace },
 			{ queryKey: queueViewQueryOptions().queryKey, data: queueView },
+			{ queryKey: workOrderEvidenceQueryOptions({ name: workOrderName }).queryKey, data: { headline: {}, plansCovered: 0, plansCounted: 1, problems: [] } },
+			{
+				queryKey: planEvidenceQueryOptions({ workOrder: workOrderName, plan: planId }).queryKey,
+				data: PlanEvidence.parse({ name: `${workOrderName}/${planId}`, headline: {} }),
+			},
 		],
 	});
 };
@@ -220,6 +227,6 @@ describe('routeTree app routes', () => {
 
 		const titles = screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent);
 
-		expect(titles).toStrictEqual(['lo-7-search-ranking', '001-ranking', 'Queue']);
+		expect(titles).toStrictEqual(['LO-7 · Rank by recency', '001-ranking', 'Queue']);
 	});
 });

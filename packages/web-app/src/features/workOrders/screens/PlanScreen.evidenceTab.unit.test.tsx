@@ -21,7 +21,7 @@ jest.mock('#src/features/workOrders/server/getPlanEvidenceServerFn.ts', () => ({
 const workOrder = 'lo-7-search-ranking';
 const plan = '001-ranking';
 
-/** The page with only its workspace seeded, so opening the Evidence tab asks the server function for the summary. */
+/** The page with only its workspace seeded, so the tabs that read the summary ask the server function for the summary. */
 const setupPlanScreenEvidenceTab = async ({ answer }: { answer: () => Promise<PlanEvidence> }) => {
 	mockGetPlanEvidence.mockImplementation(answer);
 	const workspace = PlanWorkspaceView.parse({
@@ -49,20 +49,19 @@ const setupPlanScreenEvidenceTab = async ({ answer }: { answer: () => Promise<Pl
 };
 
 describe('PlanScreen', () => {
-	test('says the evidence is loading while the summary has not arrived', async () => {
+	test('says it is loading while the summary has not arrived', async () => {
 		await setupPlanScreenEvidenceTab({ answer: () => new Promise<PlanEvidence>(() => undefined) });
 
-		fireEvent.mouseDown(screen.getByRole('tab', { name: 'Evidence' }));
 		const panel = screen.getByRole('tabpanel');
 
-		expect(panel.textContent).toMatch(/loading evidence/i);
+		expect(panel.textContent).toMatch(/loading/i);
 	});
 
-	test('says the evidence could not be read when the summary is refused', async () => {
+	test.each(['Summary', 'Build'])('says the record could not be read on every tab that reads it', async (tab) => {
 		await setupPlanScreenEvidenceTab({ answer: () => Promise.reject(new Error('activity.jsonl could not be read')) });
 
-		fireEvent.mouseDown(screen.getByRole('tab', { name: 'Evidence' }));
-		const message = await screen.findByText(/evidence could not be read/i);
+		fireEvent.mouseDown(screen.getByRole('tab', { name: tab }));
+		const message = await screen.findByText(/could not be read/i);
 
 		expect(message).toBeInTheDocument();
 	});

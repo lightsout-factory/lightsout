@@ -41,6 +41,7 @@ export const retitleWorkOrderPlan = ({ cwd, name, plan, title, config, env, onPr
 				record: { ...record, plans: record.plans.map((candidate) => (candidate.id === target.id ? { ...candidate, title } : candidate)) },
 				kind: WorkOrderEventKind.PlanRetitled,
 				detail: `plan ${target.id} on work order ${name} is now titled '${title}'`,
+				planIds: [target.id],
 				at: new Date().toISOString(),
 			});
 		},

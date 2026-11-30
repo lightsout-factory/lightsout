@@ -5,5 +5,5 @@ interface Params {
 	iso: string;
 }
 
-/** The reader's own clock, 24-hour, with the day spelled out so no locale can swap day and month. */
-export const formatLocalTime = ({ iso }: Params): string => format(new Date(iso), 'd MMM yyyy, HH:mm');
+/** The reader's own clock, 12-hour with AM or PM, with the day spelled out so no locale can swap day and month. */
+export const formatLocalTime = ({ iso }: Params): string => format(new Date(iso), 'd MMM yyyy, h:mm a');

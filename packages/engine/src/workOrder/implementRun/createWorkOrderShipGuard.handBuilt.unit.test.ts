@@ -73,12 +73,12 @@ const setupHandBuiltGuard = async ({
 	};
 };
 
-/** The detail of the last event the record on disk holds. */
+/** The last event the record on disk holds. */
 const readLastDetailAt = ({ recordPath }: { recordPath: string }) => {
 	const stored = JSON.parse(readFileSync(recordPath, 'utf8')) as WorkOrderState;
 	const last = stored.history.at(-1);
 
-	return { kind: last?.kind, detail: last?.detail ?? '' };
+	return { kind: last?.kind, detail: last?.detail ?? '', planIds: last?.planIds };
 };
 
 describe('createWorkOrderShipGuard', () => {
@@ -133,6 +133,7 @@ describe('createWorkOrderShipGuard', () => {
 
 		const lastEvent = readLastDetailAt({ recordPath });
 
-		expect(lastEvent).toStrictEqual({ kind: 'shipped', detail: `work order ${name} shipped as ${mergeCommit}` });
+		// a work order that shipped with no plans names none on its event
+		expect(lastEvent).toStrictEqual({ kind: 'shipped', detail: `work order ${name} shipped as ${mergeCommit}`, planIds: undefined });
 	});
 });

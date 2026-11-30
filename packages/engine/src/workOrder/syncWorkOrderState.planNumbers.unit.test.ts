@@ -133,10 +133,20 @@ describe('syncWorkOrderState', () => {
 		const carriedFromPublished = recordFrom({ result: local })?.history.at(-1);
 
 		expect(recordFrom({ result: published })?.plans.map((plan) => plan.id)).toStrictEqual(['001-ticket-record', '003-queue-order']);
-		expect(carriedFromLocal).toStrictEqual({ at: expect.any(String), kind: 'plan-added', detail: expect.stringContaining('003-queue-order') });
+		expect(carriedFromLocal).toStrictEqual({
+			at: expect.any(String),
+			kind: 'plan-added',
+			detail: expect.stringContaining('003-queue-order'),
+			planIds: ['003-queue-order'],
+		});
 		expect(carriedFromLocal?.detail).toContain('local');
 		expect(recordFrom({ result: local })?.plans.map((plan) => plan.id)).toStrictEqual(['001-ticket-record', '004-ship-guard']);
-		expect(carriedFromPublished).toStrictEqual({ at: expect.any(String), kind: 'plan-added', detail: expect.stringContaining('004-ship-guard') });
+		expect(carriedFromPublished).toStrictEqual({
+			at: expect.any(String),
+			kind: 'plan-added',
+			detail: expect.stringContaining('004-ship-guard'),
+			planIds: ['004-ship-guard'],
+		});
 		expect(carriedFromPublished?.detail).toContain('published');
 	});
 

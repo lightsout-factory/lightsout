@@ -209,6 +209,8 @@ describe('setWorkOrderMode', () => {
 		]);
 		expect(written.history[0]?.detail).toContain('002-queue-order');
 		expect(written.history[1]?.detail).toContain('003-ship-guard');
+		// each exclusion names its own plan, and the events about the work order as a whole name none
+		expect(written.history.map((event) => event.planIds)).toStrictEqual([['002-queue-order'], ['003-ship-guard'], undefined, undefined]);
 	});
 
 	test("refuses the switch to single-plan mode while a later plan's implementation has started", async () => {

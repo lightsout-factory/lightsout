@@ -187,17 +187,13 @@ describe('routeTree frames', () => {
 		expect(links.map((link) => ({ name: link.textContent, href: link.getAttribute('href') })).at(0)).toStrictEqual({ name: 'App', href: '/app' });
 	});
 
-	test('the app frame wears the site header and a Your repo navigation to work orders and the queue', () => {
+	test('the app frame wears the site header and leaves the way between its two places to those pages', () => {
 		setupFrame({ id: '/app' });
 
 		const siteNav = screen.queryByRole('navigation', { name: 'Site' });
-		const repoNav = screen.getByRole('navigation', { name: 'Your repo' });
-		const repoLinks = within(repoNav).getAllByRole('link');
+		const repoNav = screen.queryByRole('navigation', { name: 'Your repo' });
 
-		expect({ siteHeader: siteNav !== null, repoHrefs: repoLinks.map((link) => link.getAttribute('href')) }).toStrictEqual({
-			siteHeader: true,
-			repoHrefs: ['/app', '/app/queue'],
-		});
+		expect({ siteHeader: siteNav !== null, repoNav }).toStrictEqual({ siteHeader: true, repoNav: null });
 	});
 
 	test('links nowhere into the app from the landing page or the frame around it on the public site', () => {
