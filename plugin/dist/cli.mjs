@@ -122687,7 +122687,16 @@ var WorkOrderStateShape = external_exports.object({
   shipRequest: external_exports.object({ planIds: external_exports.array(PlanId).min(1), requestedAt: external_exports.string() }).strict().optional(),
   /** What actually shipped. A state file carrying it is history: nothing changes it again. */
   shipped: external_exports.object({ at: external_exports.string(), planIds: external_exports.array(PlanId), mergeCommit: external_exports.string() }).strict().optional(),
-  history: external_exports.array(external_exports.object({ at: external_exports.string(), kind: external_exports.enum(WorkOrderEventKind), detail: external_exports.string() }).strict())
+  history: external_exports.array(
+    external_exports.object({
+      at: external_exports.string(),
+      kind: external_exports.enum(WorkOrderEventKind),
+      /** The sentence a person reads. */
+      detail: external_exports.string(),
+      /** The plans the event concerns, so a reader names them without parsing the sentence. Absent on an event about the work order as a whole, and on one recorded before this was kept. */
+      planIds: external_exports.array(PlanId).min(1).optional()
+    }).strict()
+  )
 }).strict();
 var checkPlanOrder = ({ record: record3, ctx }) => {
   const numbers = record3.plans.map((plan) => planNumberOf({ id: plan.id }));
@@ -132416,9 +132425,9 @@ var WorkOrderShipStateKind = {
 var resolveWorkOrderNameForBranch = async ({ cwd, branch }) => (await findWorkOrderForBranch({ cwd, branch }))?.name ?? branch;
 
 // src/workOrder/common/appendWorkOrderEvent.ts
-var appendWorkOrderEvent = ({ record: record3, kind, detail, at }) => ({
+var appendWorkOrderEvent = ({ record: record3, kind, detail, planIds = [], at }) => ({
   ...record3,
-  history: [...record3.history, { at, kind, detail }]
+  history: [...record3.history, { at, kind, detail, ...planIds.length === 0 ? {} : { planIds } }]
 });
 
 // src/workOrder/common/constants/publishedButUnrecorded.ts
@@ -133286,6 +133295,7 @@ var createWorkOrderShipGuard = ({ config: config2, env, onProgress }) => ({
           record: { ...current, shipped: { at, planIds, mergeCommit } },
           kind: WorkOrderEventKind.Shipped,
           detail: describeShipped({ record: current, planIds, mergeCommit }),
+          planIds,
           at
         });
       }
@@ -164202,6 +164212,7 @@ var addPlanToRecord = ({
     record: { ...existing, plans: [...existing.plans, { id: allocated.id, title: title ?? slug, progress: PlanProgress.Planning, createdAt: at }] },
     kind: WorkOrderEventKind.PlanAdded,
     detail: `plan ${allocated.id} was added to work order ${name}`,
+    planIds: [allocated.id],
     at
   });
   const requestWithdrawn = recordShipRequestWithdrawal({
@@ -170953,6 +170964,7 @@ var applyExclusion = ({
     record: { ...record3, plans: record3.plans.map((candidate) => candidate.id === target.id ? { ...candidate, exclusion } : candidate) },
     kind: WorkOrderEventKind.PlanExcluded,
     detail: amending ? `plan ${target.id}'s implementation was recorded as removed from work order ${record3.name}, verified at ${verifiedCommit}` : `plan ${target.id} was excluded from work order ${record3.name}: ${reason}`,
+    planIds: [target.id],
     at
   });
   const named = record3.shipRequest?.planIds.includes(target.id) === true;
@@ -171121,6 +171133,7 @@ var excludeDroppedPlans = ({ record: record3, dropped, at }) => {
       },
       kind: WorkOrderEventKind.PlanExcluded,
       detail: `plan ${plan.id} was excluded from work order ${record3.name}: ${switchedToSinglePlan}`,
+      planIds: [plan.id],
       at
     });
   }
@@ -171307,6 +171320,7 @@ var requestWorkOrderShip = ({ cwd, name, plans, config: config2, env, onProgress
       record: { ...record3, shipRequest: { planIds, requestedAt: at } },
       kind: WorkOrderEventKind.ShipRequested,
       detail: `work order ${name} is to ship once ${planIds.join(", ")} are implemented`,
+      planIds,
       at
     });
   }
@@ -171368,6 +171382,7 @@ var retitleWorkOrderPlan = ({ cwd, name, plan, title, config: config2, env, onPr
       record: { ...record3, plans: record3.plans.map((candidate) => candidate.id === target.id ? { ...candidate, title } : candidate) },
       kind: WorkOrderEventKind.PlanRetitled,
       detail: `plan ${target.id} on work order ${name} is now titled '${title}'`,
+      planIds: [target.id],
       at: (/* @__PURE__ */ new Date()).toISOString()
     });
   }
@@ -171499,7 +171514,8 @@ var mergeOneSidedPlans = ({ kept, other, keptFrom, at }) => {
       ...carried.map((plan) => ({
         at,
         kind: WorkOrderEventKind.PlanAdded,
-        detail: `carried plan ${plan.id} over from the ${source} copy of the work order state while keeping the ${keptFrom} copy`
+        detail: `carried plan ${plan.id} over from the ${source} copy of the work order state while keeping the ${keptFrom} copy`,
+        planIds: [plan.id]
       }))
     ]
   };
