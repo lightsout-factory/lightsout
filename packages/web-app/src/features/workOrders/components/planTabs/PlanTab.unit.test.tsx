@@ -2,6 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import { PlanWorkspaceView, RunStatus } from '@lightsout/engine/contracts';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { PlanTab } from '#src/features/workOrders/components/planTabs/PlanTab.tsx';
+import { readEvidenceRows } from '#tests/helpers/readEvidenceRows.ts';
 
 const workOrder = 'lo-7-search-ranking';
 const plan = '001-ranking';
@@ -122,7 +123,7 @@ describe('PlanTab', () => {
 			},
 		});
 
-		const rows = Array.from(openPart({ name: 'Planning steps' }).querySelectorAll('tr')).map((row) => Array.from(row.children).map((cell) => cell.textContent));
+		const rows = readEvidenceRows({ within: openPart({ name: 'Planning steps' }) });
 
 		expect(rows).toStrictEqual([
 			['verify-facts', 'passed', '1 attempt · 4s'],

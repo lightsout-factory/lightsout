@@ -1,5 +1,6 @@
 import { readRepoFileGlobs } from '#src/common/config/readRepoFileGlobs.ts';
 import { BuildMode } from '#src/common/constants/BuildMode.ts';
+import { ledgerTestsStepId } from '#src/common/constants/ledgerTestsStepId.ts';
 import { buildSelfCheckCommand } from '#src/common/selfCheck/buildSelfCheckCommand.ts';
 import { isTestFile } from '#src/common/sourceFiles/isTestFile.ts';
 import type { PlanBuildMode } from '#src/common/types/PlanBuildMode.ts';
@@ -89,7 +90,7 @@ export const buildSteps = ({ run, gitPrefix, planContent, overviewContent, stand
 		...buildLedgerLintSteps({ run, malformedLines: plan.malformedLedgerLines }),
 		{ id: 'clean-slate', run: cleanSlateStep({ run, ledgerGates }) },
 		{
-			id: 'write-ledger-tests',
+			id: ledgerTestsStepId,
 			skip: () => ledgerSkipReason({ buildMode: planBuildMode.buildMode, ledgerRows: plan.ledger.length }),
 			run: writeLedgerTestsStep({ run, gitPrefix, planContent, overviewContent, rows: plan.ledger, testStandards, movePaths, deletePaths }),
 		},

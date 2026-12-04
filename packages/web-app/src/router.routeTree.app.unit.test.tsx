@@ -191,7 +191,7 @@ describe('routeTree app routes', () => {
 		});
 	});
 
-	test('the plan route loads its workspace and titles the tab after the plan', async () => {
+	test('the plan route loads its workspace and its work order and titles the tab after the plan', async () => {
 		const { queryClient, route } = setupAppRoute({ id: '/app/work-orders/$workOrder/plans/$plan' });
 
 		await route.options.loader({ context: { queryClient }, params: { workOrder: workOrderName, plan: planId } });
@@ -199,10 +199,12 @@ describe('routeTree app routes', () => {
 
 		expect({
 			cached: queryClient.getQueryData(planWorkspaceQueryOptions({ workOrder: workOrderName, plan: planId }).queryKey),
+			workOrder: queryClient.getQueryData(workOrderViewQueryOptions({ name: workOrderName }).queryKey),
 			asked: mockGetPlanWorkspace.mock.calls,
 			meta: head.meta,
 		}).toStrictEqual({
 			cached: workspace,
+			workOrder: workOrderView,
 			asked: [[{ data: { name: 'lo-7-search-ranking/001-ranking' } }]],
 			meta: [{ title: '001-ranking — lo-7-search-ranking' }],
 		});
@@ -227,6 +229,6 @@ describe('routeTree app routes', () => {
 
 		const titles = screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent);
 
-		expect(titles).toStrictEqual(['LO-7 · Rank by recency', '001-ranking', 'Queue']);
+		expect(titles).toStrictEqual(['LO-7 · Rank by recency', 'Plan 001 · Rank by recency', 'Queue']);
 	});
 });
