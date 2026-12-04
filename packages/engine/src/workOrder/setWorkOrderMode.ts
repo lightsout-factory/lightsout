@@ -71,6 +71,7 @@ const excludeDroppedPlans = ({ record, dropped, at }: { record: WorkOrderState; 
 			},
 			kind: WorkOrderEventKind.PlanExcluded,
 			detail: `plan ${plan.id} was excluded from work order ${record.name}: ${switchedToSinglePlan}`,
+			planIds: [plan.id],
 			at,
 		});
 	}

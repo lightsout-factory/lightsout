@@ -167,6 +167,7 @@ export { StandardsSeverity } from '#src/contracts/standardsCheck/StandardsSeveri
 export { StandardsSnapshot } from '#src/contracts/standardsCheck/StandardsSnapshot.ts';
 export { FixtureSide } from '#src/contracts/views/FixtureSide.ts';
 export { GateEvidence } from '#src/contracts/views/GateEvidence.ts';
+export { EvidenceCheckOutcome } from '#src/contracts/views/planEvidence/EvidenceCheckOutcome.ts';
 export { EvidenceCount } from '#src/contracts/views/planEvidence/EvidenceCount.ts';
 export { EvidenceHeadline } from '#src/contracts/views/planEvidence/EvidenceHeadline.ts';
 export { EvidenceProvenance } from '#src/contracts/views/planEvidence/EvidenceProvenance.ts';

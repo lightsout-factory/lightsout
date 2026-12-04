@@ -190,6 +190,47 @@ describe('getWorkOrderView', () => {
 		]);
 	});
 
+	test('names the plans an event concerns, and describes the ship by the commit and the plans the record shipped with', async () => {
+		const mergeCommit = '8967a2a80df00bdaf1d8aeef3ca09c91919fac34';
+		const { cwd } = await setupWorkOrder({
+			record: {
+				shipped: { at: '2026-03-07T09:00:00.000Z', planIds: ['001-search'], mergeCommit },
+				history: [
+					{ at: '2026-03-01T09:00:00.000Z', kind: WorkOrderEventKind.PlanAdded, detail: 'added plan 001-search', planIds: ['001-search'] },
+					{ at: '2026-03-02T09:00:00.000Z', kind: WorkOrderEventKind.ModeChanged, detail: 'now in multiple-plan mode' },
+					// recorded before events named their plans, so the record's own account of the ship supplies them
+					{ at: '2026-03-07T09:00:00.000Z', kind: WorkOrderEventKind.Shipped, detail: `shipped as ${mergeCommit}` },
+				],
+			},
+		});
+
+		const view = await getWorkOrderView({ cwd, name });
+
+		expect(view?.history.map(({ kind, planIds, mergeCommit: commit }) => ({ kind, planIds, commit }))).toStrictEqual([
+			{ kind: 'plan-added', planIds: ['001-search'], commit: undefined },
+			{ kind: 'mode-changed', planIds: undefined, commit: undefined },
+			{ kind: 'shipped', planIds: ['001-search'], commit: mergeCommit },
+		]);
+	});
+
+	test.each([
+		{ described: "keeps the ship event's own plans over the record's", eventPlans: ['001-search'], shippedPlans: [], expected: ['001-search'] },
+		{ described: 'names no plans for hand-built work that shipped with none', eventPlans: undefined, shippedPlans: [], expected: undefined },
+	])('$described', async ({ eventPlans, shippedPlans, expected }) => {
+		const { cwd } = await setupWorkOrder({
+			record: {
+				shipped: { at: '2026-03-07T09:00:00.000Z', planIds: shippedPlans, mergeCommit: 'abc1234' },
+				history: [
+					{ at: '2026-03-07T09:00:00.000Z', kind: WorkOrderEventKind.Shipped, detail: 'shipped', ...(eventPlans === undefined ? {} : { planIds: eventPlans }) },
+				],
+			},
+		});
+
+		const view = await getWorkOrderView({ cwd, name });
+
+		expect(view?.history.map(({ planIds, mergeCommit }) => ({ planIds, mergeCommit }))).toStrictEqual([{ planIds: expected, mergeCommit: 'abc1234' }]);
+	});
+
 	// a valid record waits wherever a joined path would land, so only a membership guard answers undefined for each
 	test.each([{ named: 'never-created' }, { named: '..' }, { named: 'a/b' }, { named: '' }])(
 		'answers undefined for a name no work-order folder holds, however the name is spelled',

@@ -171,7 +171,7 @@ describe('addWorkOrderPlan', () => {
 					branch: 'lo-140-multi',
 					mode: 'single-plan',
 					plans: [expect.objectContaining({ id: '001-search-basics', title: 'search-basics', progress: 'planning' })],
-					history: [expect.objectContaining({ kind: 'plan-added' }), expect.objectContaining({ kind: 'plan-added' })],
+					history: [expect.objectContaining({ kind: 'plan-added' }), expect.objectContaining({ kind: 'plan-added', planIds: ['001-search-basics'] })],
 				}),
 			}),
 		);

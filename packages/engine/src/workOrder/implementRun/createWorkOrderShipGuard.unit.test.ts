@@ -309,7 +309,7 @@ describe('createWorkOrderShipGuard', () => {
 		expect(stored).toEqual(
 			expect.objectContaining({
 				shipped: { at: expect.any(String), planIds: ['001-search-basics', '002-fix-x'], mergeCommit },
-				history: [firstEvent, expect.objectContaining({ kind: 'shipped' })],
+				history: [firstEvent, expect.objectContaining({ kind: 'shipped', planIds: ['001-search-basics', '002-fix-x'] })],
 			}),
 		);
 	});

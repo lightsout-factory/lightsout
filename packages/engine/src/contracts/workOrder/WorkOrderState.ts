@@ -43,7 +43,18 @@ const WorkOrderStateShape = z
 			.object({ at: z.string(), planIds: z.array(PlanId), mergeCommit: z.string() })
 			.strict()
 			.optional(),
-		history: z.array(z.object({ at: z.string(), kind: z.enum(WorkOrderEventKind), detail: z.string() }).strict()),
+		history: z.array(
+			z
+				.object({
+					at: z.string(),
+					kind: z.enum(WorkOrderEventKind),
+					/** The sentence a person reads. */
+					detail: z.string(),
+					/** The plans the event concerns, so a reader names them without parsing the sentence. Absent on an event about the work order as a whole, and on one recorded before this was kept. */
+					planIds: z.array(PlanId).min(1).optional(),
+				})
+				.strict(),
+		),
 	})
 	.strict();
 

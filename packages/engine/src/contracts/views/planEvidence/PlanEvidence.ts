@@ -1,12 +1,15 @@
 import { z } from 'zod';
 import { GradeFindingStatus } from '#src/contracts/plan/memory/GradeFindingStatus.ts';
+import { CleanupEndReason } from '#src/contracts/run/CleanupEndReason.ts';
 import { RunStatus } from '#src/contracts/run/RunStatus.ts';
 import { ShippingStepId } from '#src/contracts/ship/ShippingStepId.ts';
 import { ShipStatus } from '#src/contracts/ship/ShipStatus.ts';
+import { EvidenceCheckOutcome } from '#src/contracts/views/planEvidence/EvidenceCheckOutcome.ts';
 import { EvidenceCount } from '#src/contracts/views/planEvidence/EvidenceCount.ts';
 import { EvidenceHeadline } from '#src/contracts/views/planEvidence/EvidenceHeadline.ts';
 import { EvidenceProvenance } from '#src/contracts/views/planEvidence/EvidenceProvenance.ts';
 import { EvidenceSectionState } from '#src/contracts/views/planEvidence/EvidenceSectionState.ts';
+import { TestReviewDecision } from '#src/contracts/work/TestReviewDecision.ts';
 
 /**
  * Composed as a view over the records each step writes when it happens, so it fills in as
@@ -24,6 +27,91 @@ export const PlanEvidence = z.object({
 	headline: EvidenceHeadline,
 	/** Lines every commit of the build family added and removed, once per sha; absent when none was measured. Measured. */
 	lines: z.object({ added: EvidenceCount, removed: EvidenceCount }).optional(),
+	/** The build as its runs recorded it, step by step; absent before the plan was built or when no run of the family recorded a step. */
+	build: z
+		.object({
+			state: z.enum(EvidenceSectionState),
+			/** One entry per family run that recorded a step, in family order: a phased plan's coordinator, then each phase. */
+			runs: z.array(
+				z.object({
+					runId: z.string(),
+					status: z.enum(RunStatus),
+					/** When the run last wrote its manifest: when it ended, for a run that is no longer going. */
+					updatedAt: z.string(),
+					/** From the run's creation to its last write, idle gaps between a failure and its resume included. */
+					wallMs: z.number(),
+					/** The sum of the steps' own durations. */
+					activeMs: z.number(),
+					/** Time spent in the repository's own checks. */
+					gateMs: z.number(),
+					/** The run's steps in pipeline order, each as the run summary states it. */
+					steps: z.array(
+						z.object({
+							id: z.string(),
+							status: z.enum(RunStatus),
+							attempts: z.number(),
+							/** Absent for a step that recorded no duration. */
+							durationMs: z.number().optional(),
+							/** Agent invocations the step made, its supervisor's included. */
+							invocations: z.number(),
+							outputTokens: z.number(),
+							costUsd: z.number(),
+							/** Repo-relative; absent for a step that records no changed files. */
+							changedFiles: z.array(z.string()).optional(),
+							/** What the step's agent said it did, in its own words; absent for a step no agent reported on. Reported. */
+							summary: z.string().optional(),
+							/** Each execution of a repository check recorded under the step, in recorded order, the step's agents' own pre-checks included and marked. Measured. */
+							checks: z
+								.array(
+									z.object({
+										kind: z.string(),
+										/** `root` or the package directory name. */
+										group: z.string(),
+										command: z.string(),
+										outcome: z.enum(EvidenceCheckOutcome),
+										durationMs: z.number().optional(),
+										/** A second execution of a check that had just failed, to tell a flake from a failure. */
+										rerun: z.boolean(),
+										/** Run by the step's agent on its own work, before the step's checks. */
+										selfCheck: z.boolean(),
+										/** The end of what a failed execution printed. */
+										output: z.string().optional(),
+									}),
+								)
+								.default([]),
+							/** Repair attempts the step's verification spent, per family of check. Measured. */
+							repairs: z.array(z.object({ gateFamily: z.string(), attempts: z.number() })).default([]),
+							/** The plan's acceptance tests, on the step that wrote them before the code. Measured. */
+							acceptanceTests: z.array(z.object({ criterion: z.string(), testFile: z.string(), testName: z.string() })).default([]),
+							/** Each test-file change reviewed at the step, with the reviewer's verdict. Reported. */
+							testReviews: z.array(z.object({ path: z.string(), decision: z.enum(TestReviewDecision), reason: z.string() })).default([]),
+							/** Every rejection a review at the step went red on. */
+							testRejections: z.array(z.string()).default([]),
+							/** Searches for existing code the step's agent ran before writing something new, misses included. Reported. */
+							searches: z.array(z.object({ symbol: z.string(), searches: z.array(z.string()), matches: z.array(z.string()) })).default([]),
+							/** The step's cleanup pass; absent for a step that recorded none. Measured, but for `reviewFindings`. */
+							cleanup: z
+								.object({
+									rounds: z.number(),
+									/** Absent while cleanup is still going. */
+									endReason: z.enum(CleanupEndReason).optional(),
+									/** Blocking findings cleanup was handed; absent on a record that predates the count. */
+									found: z.number().optional(),
+									fixed: z.array(z.object({ rule: z.string(), files: z.array(z.string()) })),
+									remaining: z.array(z.object({ rule: z.string(), files: z.array(z.string()) })),
+									carried: z.number(),
+									reviewFindings: z.number(),
+								})
+								.optional(),
+							/** Judgement calls the step's agents logged, in recorded order. Reported. */
+							judgementCalls: z.array(z.string()).default([]),
+						}),
+					),
+					provenance: z.enum(EvidenceProvenance),
+				}),
+			),
+		})
+		.optional(),
 	plan: z
 		.object({
 			state: z.enum(EvidenceSectionState),

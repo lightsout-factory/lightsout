@@ -16,6 +16,12 @@ const variantClasses: Record<TabsVariant, { root: string; list: string; trigger:
 		trigger:
 			'-mb-px shrink-0 cursor-pointer whitespace-nowrap border-transparent border-b-2 px-3 py-2 font-medium text-muted-foreground text-sm transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:text-foreground',
 	},
+	[TabsVariant.Pill]: {
+		root: 'flex flex-col gap-6',
+		list: 'flex min-w-0 flex-wrap gap-2',
+		trigger:
+			'cursor-pointer whitespace-nowrap rounded-full border border-border px-3.5 py-1.5 font-medium text-muted-foreground text-xs transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-muted data-[state=active]:text-foreground',
+	},
 	[TabsVariant.Side]: {
 		root: 'grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16',
 		list: 'flex min-w-0 flex-col gap-3',

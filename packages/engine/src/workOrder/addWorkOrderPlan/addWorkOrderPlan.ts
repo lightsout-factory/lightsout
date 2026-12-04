@@ -95,6 +95,7 @@ const addPlanToRecord = ({
 		record: { ...existing, plans: [...existing.plans, { id: allocated.id, title: title ?? slug, progress: PlanProgress.Planning, createdAt: at }] },
 		kind: WorkOrderEventKind.PlanAdded,
 		detail: `plan ${allocated.id} was added to work order ${name}`,
+		planIds: [allocated.id],
 		at,
 	});
 

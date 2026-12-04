@@ -113,7 +113,11 @@ describe('excludeWorkOrderPlan', () => {
 		expect(record.history.slice(-2)).toEqual([
 			// the exclusion is recorded against the work order's label, never
 			// against the prefixed branch its plans implement on
-			expect.objectContaining({ kind: WorkOrderEventKind.PlanExcluded, detail: expect.stringContaining(`excluded from work order ${name}:`) }),
+			expect.objectContaining({
+				kind: WorkOrderEventKind.PlanExcluded,
+				detail: expect.stringContaining(`excluded from work order ${name}:`),
+				planIds: [secondPlan],
+			}),
 			expect.objectContaining({ kind: WorkOrderEventKind.ShipRequestWithdrawn, detail: expect.stringContaining(secondPlan) }),
 		]);
 		expect(record.history.at(-1)?.detail).toContain('not needed after all');

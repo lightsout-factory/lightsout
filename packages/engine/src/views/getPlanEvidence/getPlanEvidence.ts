@@ -9,6 +9,7 @@ import type { WorkOrderState } from '#src/contracts/workOrder/WorkOrderState.ts'
 import { readFriction } from '#src/runState/friction/readFriction.ts';
 import { measuredCount } from '#src/views/common/measuredCount.ts';
 import { buildAgentsSection } from '#src/views/getPlanEvidence/buildAgentsSection.ts';
+import { buildBuildSection } from '#src/views/getPlanEvidence/buildBuildSection.ts';
 import { buildChecksSection } from '#src/views/getPlanEvidence/buildChecksSection.ts';
 import { buildCleanupSection } from '#src/views/getPlanEvidence/buildCleanupSection.ts';
 import { buildPlanSection } from '#src/views/getPlanEvidence/buildPlanSection.ts';
@@ -119,6 +120,7 @@ export const getPlanEvidence = async ({ cwd, name }: Params): Promise<PlanEviden
 		runStatus,
 		headline: buildHeadline({ report, record, plan, cleanup, ship: shipped.section }),
 		lines: sumCommitLines({ runs }),
+		build: await buildBuildSection({ runs, friction, going }),
 		plan,
 		tests: await buildTestsSection({ cwd, runs, going }),
 		checks: buildChecksSection({ runs, going }),

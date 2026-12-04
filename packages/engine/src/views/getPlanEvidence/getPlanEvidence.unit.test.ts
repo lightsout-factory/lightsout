@@ -277,13 +277,13 @@ describe('getPlanEvidence', () => {
 					commands: `${JSON.stringify({ step: 'implement', durationMs: 1_000 })}\n`,
 				},
 			],
-			expected: { runStatus: 'paused-rate-limit', tests: 'in-progress', checks: 'in-progress', cleanup: 'in-progress' },
+			expected: { runStatus: 'paused-rate-limit', build: 'in-progress', tests: 'in-progress', checks: 'in-progress', cleanup: 'in-progress' },
 		},
 		{
 			holding: 'a plan never built',
 			buildRunId: undefined,
 			runs: [],
-			expected: { runStatus: undefined, tests: undefined, checks: undefined, cleanup: undefined },
+			expected: { runStatus: undefined, build: undefined, tests: undefined, checks: undefined, cleanup: undefined },
 		},
 	])('getPlanEvidence: a paused build is shown so far and marked, an unbuilt plan has no build sections', async ({ buildRunId, runs, expected }) => {
 		const { cwd } = await setupPlanEvidence({ buildRunId, runs });
@@ -292,6 +292,7 @@ describe('getPlanEvidence', () => {
 
 		expect({
 			runStatus: evidence.runStatus,
+			build: evidence.build?.state,
 			tests: evidence.tests?.state,
 			checks: evidence.checks?.state,
 			cleanup: evidence.cleanup?.state,

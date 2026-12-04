@@ -2,7 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import { WorkOrderStatus, type WorkOrderSummary } from '@lightsout/engine';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { workOrderSummariesQueryOptions } from '#src/features/workOrders/queries/workOrderSummariesQueryOptions.ts';
 import { WorkOrdersScreen } from '#src/features/workOrders/screens/WorkOrdersScreen.tsx';
 
@@ -51,9 +51,9 @@ describe('WorkOrdersScreen', () => {
 		await setupWorkOrdersScreen({ summaries: [] });
 
 		const emptyNote = screen.queryByText(/No work orders yet/);
-		const rowLinks = screen.queryAllByRole('link');
+		const rows = screen.queryAllByRole('listitem');
 
-		expect({ emptyNote: emptyNote !== null, rowLinks: rowLinks.length }).toStrictEqual({ emptyNote: true, rowLinks: 0 });
+		expect({ emptyNote: emptyNote !== null, rows: rows.length }).toStrictEqual({ emptyNote: true, rows: 0 });
 	});
 
 	test('draws one row per work order with its ticket as plain text, status, plans done of total and updated time', async () => {
@@ -67,7 +67,7 @@ describe('WorkOrdersScreen', () => {
 			ticketLink: ticket.closest('a'),
 			status: screen.queryByText(/Building/) !== null,
 			plans: screen.queryByText(/1 of 2 plans/) !== null,
-			updated: screen.queryByText(/7 Mar 2026, 09:05/) !== null,
+			updated: screen.queryByText(/7 Mar 2026, 9:05 AM/) !== null,
 		}).toStrictEqual({
 			nameHref: '/app/work-orders/lo-13-rebuild-app',
 			ticketLink: null,
@@ -116,5 +116,16 @@ describe('WorkOrdersScreen', () => {
 			nestedInNameLink: false,
 			noPlans: true,
 		});
+	});
+
+	test('offers the way between work orders and the queue', async () => {
+		await setupWorkOrdersScreen();
+
+		const links = within(screen.getByRole('navigation', { name: 'Your repo' })).getAllByRole('link');
+
+		expect(links.map((link) => ({ name: link.textContent, href: link.getAttribute('href') }))).toStrictEqual([
+			{ name: 'Work orders', href: '/app' },
+			{ name: 'Queue', href: '/app/queue' },
+		]);
 	});
 });

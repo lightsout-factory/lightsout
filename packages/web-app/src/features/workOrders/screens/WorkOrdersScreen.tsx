@@ -1,19 +1,12 @@
-import { WorkOrderStatus, type WorkOrderSummary } from '@lightsout/engine/contracts';
+import type { WorkOrderSummary } from '@lightsout/engine/contracts';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { AppNav } from '#src/components/site/AppNav.tsx';
 import { SitePageFrame } from '#src/components/site/SitePageFrame.tsx';
 import { MetadataTag } from '#src/components/ui/MetadataTag.tsx';
+import { workOrderStatusLabels } from '#src/features/workOrders/constants/workOrderStatusLabels.ts';
 import { workOrderSummariesQueryOptions } from '#src/features/workOrders/queries/workOrderSummariesQueryOptions.ts';
 import { formatLocalTime } from '#src/utils/formatLocalTime.ts';
-
-const statusLabels: Record<WorkOrderStatus, string> = {
-	[WorkOrderStatus.Planning]: 'Planning',
-	[WorkOrderStatus.Building]: 'Building',
-	[WorkOrderStatus.ReadyToShip]: 'Ready to ship',
-	[WorkOrderStatus.Shipping]: 'Shipping',
-	[WorkOrderStatus.Shipped]: 'Shipped',
-	[WorkOrderStatus.Blocked]: 'Blocked',
-};
 
 /** The name is the row's link and the pull request sits beside it, never inside it, so neither link swallows the other. */
 const WorkOrderRow = ({ summary }: { summary: WorkOrderSummary }) => (
@@ -27,7 +20,7 @@ const WorkOrderRow = ({ summary }: { summary: WorkOrderSummary }) => (
 		</Link>
 		<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-sm">
 			{summary.ticketRef === undefined ? null : <span className="font-mono">{summary.ticketRef}</span>}
-			<MetadataTag>{statusLabels[summary.status]}</MetadataTag>
+			<MetadataTag>{workOrderStatusLabels[summary.status]}</MetadataTag>
 			<span>{summary.plansTotal === 0 ? 'No plans' : `${summary.plansDone} of ${summary.plansTotal} plans`}</span>
 			{summary.prUrl === undefined ? null : (
 				<a href={summary.prUrl} target="_blank" rel="noreferrer" className="text-brand-to underline underline-offset-4">
@@ -45,6 +38,7 @@ export const WorkOrdersScreen = () => {
 
 	return (
 		<SitePageFrame>
+			<AppNav />
 			<h1 className="font-extrabold text-4xl text-drop-navy tracking-tight md:text-5xl">Work orders</h1>
 			{summaries.length === 0 ? (
 				<p className="text-muted-foreground">No work orders yet.</p>

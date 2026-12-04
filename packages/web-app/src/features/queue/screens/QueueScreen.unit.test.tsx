@@ -2,7 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import { QueueBoardState, type QueueView } from '@lightsout/engine';
 import { type QueueBoardTicket, QueueLane } from '@lightsout/engine/contracts';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { queueViewQueryOptions } from '#src/features/queue/queries/queueViewQueryOptions.ts';
 import { QueueScreen } from '#src/features/queue/screens/QueueScreen.tsx';
 import { renderWithQueryClient } from '#tests/helpers/renderWithQueryClient.tsx';
@@ -61,9 +61,9 @@ describe('QueueScreen', () => {
 	});
 
 	test.each([
-		{ state: QueueBoardState.Live, line: /Queue live\s*·\s*updated\s*26 Nov 2026, 10:00/ },
-		{ state: QueueBoardState.Stopped, line: /Queue stopped\s*·\s*last update\s*26 Nov 2026, 10:00/ },
-		{ state: QueueBoardState.Finished, line: /Queue finished\s*·\s*26 Nov 2026, 10:00/ },
+		{ state: QueueBoardState.Live, line: /Queue live\s*·\s*updated\s*26 Nov 2026, 10:00 AM/ },
+		{ state: QueueBoardState.Stopped, line: /Queue stopped\s*·\s*last update\s*26 Nov 2026, 10:00 AM/ },
+		{ state: QueueBoardState.Finished, line: /Queue finished\s*·\s*26 Nov 2026, 10:00 AM/ },
 	])('heads the drain with its state and time', async ({ state, line }) => {
 		await setupQueueScreen({ view: { drain: buildDrain({ state }) } });
 
@@ -148,5 +148,16 @@ describe('QueueScreen', () => {
 		const message = screen.getByText(/This drain recorded no tickets/);
 
 		expect({ shown: message.textContent, lanes: readLaneTitles() }).toStrictEqual({ shown: expect.stringContaining('recorded no tickets'), lanes: [] });
+	});
+
+	test('offers the way between work orders and the queue', async () => {
+		await setupQueueScreen();
+
+		const links = within(screen.getByRole('navigation', { name: 'Your repo' })).getAllByRole('link');
+
+		expect(links.map((link) => ({ name: link.textContent, href: link.getAttribute('href') }))).toStrictEqual([
+			{ name: 'Work orders', href: '/app' },
+			{ name: 'Queue', href: '/app/queue' },
+		]);
 	});
 });

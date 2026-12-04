@@ -1,119 +1,38 @@
-import { PlanProgress, RunStatus, ShipStatus, WorkOrderMode, type WorkOrderView } from '@lightsout/engine/contracts';
-import { formatDuration } from '@lightsout/shared';
+import { ShipStatus, type WorkOrderEvidenceTotals, WorkOrderMode, type WorkOrderView } from '@lightsout/engine/contracts';
+import { formatCost } from '@lightsout/shared';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { ChevronRight } from 'lucide-react';
 import { SitePageFrame } from '#src/components/site/SitePageFrame.tsx';
 import { SiteSection } from '#src/components/site/SiteSection.tsx';
-import { MetadataTag } from '#src/components/ui/MetadataTag.tsx';
-import { EvidenceHeadlineRow } from '#src/features/workOrders/components/EvidenceHeadlineRow.tsx';
+import { ActivityTimeline } from '#src/features/workOrders/components/ActivityTimeline.tsx';
+import { FigureList } from '#src/features/workOrders/components/FigureList.tsx';
+import { ShipPipeline } from '#src/features/workOrders/components/ShipPipeline.tsx';
+import { WorkLocation } from '#src/features/workOrders/components/WorkLocation.tsx';
+import { planProgressLabels } from '#src/features/workOrders/constants/planProgressLabels.ts';
+import { workOrderStatusBadgeClasses } from '#src/features/workOrders/constants/workOrderStatusBadgeClasses.ts';
+import { workOrderStatusLabels } from '#src/features/workOrders/constants/workOrderStatusLabels.ts';
+import { planEvidenceQueryOptions } from '#src/features/workOrders/queries/planEvidenceQueryOptions.ts';
 import { workOrderEvidenceQueryOptions } from '#src/features/workOrders/queries/workOrderEvidenceQueryOptions.ts';
 import { workOrderViewQueryOptions } from '#src/features/workOrders/queries/workOrderViewQueryOptions.ts';
+import { describePlanFigures } from '#src/features/workOrders/utils/describePlanFigures.ts';
+import { cn } from '#src/utils/cn.ts';
 import { formatLocalTime } from '#src/utils/formatLocalTime.ts';
 
-const progressLabels: Record<PlanProgress, string> = {
-	[PlanProgress.Planning]: 'Planning',
-	[PlanProgress.Ready]: 'Ready',
-	[PlanProgress.Implementing]: 'Implementing',
-	[PlanProgress.Implemented]: 'Implemented',
-	[PlanProgress.Failed]: 'Failed',
+/** A work order holding one plan is named by that plan's title; any other by its folder, since nothing on disk holds the ticket's own title. */
+const titleOf = ({ view }: { view: WorkOrderView }) => {
+	const [only, ...others] = view.plans;
+	const title = only !== undefined && others.length === 0 ? only.title : view.summary.name;
+
+	return view.summary.ticketRef === undefined ? title : `${view.summary.ticketRef} · ${title}`;
 };
 
-const modeLabels: Record<WorkOrderMode, string> = {
-	[WorkOrderMode.SinglePlan]: 'Single plan',
-	[WorkOrderMode.MultiplePlan]: 'Multiple plans',
-};
-
-const runStatusLabels: Record<RunStatus, string> = {
-	[RunStatus.Pending]: 'Pending',
-	[RunStatus.Running]: 'Running',
-	[RunStatus.Passed]: 'Passed',
-	[RunStatus.Failed]: 'Failed',
-	[RunStatus.PausedRateLimit]: 'Paused rate limit',
-	[RunStatus.PausedBudget]: 'Paused budget',
-	[RunStatus.Escalated]: 'Escalated',
-};
-
-const rowClass = 'flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm';
-
-const listClass = 'flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-sm';
-
-/** The ticket is plain text: nothing on disk holds its link, and the app never asks the tracker. */
-const WorkOrderHeader = ({ view }: { view: WorkOrderView }) => (
-	<header className="flex flex-col gap-4">
-		<h1 className="break-words font-extrabold font-mono text-3xl text-drop-navy tracking-tight md:text-4xl">{view.summary.name}</h1>
-		<p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-sm">
-			{view.summary.ticketRef === undefined ? null : <span className="font-mono">{view.summary.ticketRef}</span>}
-			<span className="font-mono">{view.summary.branch}</span>
-			<MetadataTag>{modeLabels[view.mode]}</MetadataTag>
-			{view.summary.prUrl === undefined ? null : (
-				<a href={view.summary.prUrl} target="_blank" rel="noreferrer" className="text-brand-to underline underline-offset-4">
-					Pull request
-				</a>
-			)}
-		</p>
-	</header>
-);
-
-/** A work order holding no plan 001 in single-plan mode is built from the ticket body, with how far that build got. */
-const TicketBodyNote = ({ build }: { build: WorkOrderView['ticketBodyBuild'] }) => {
-	const progress = build === undefined ? '' : ` · ${progressLabels[build.progress]} since ${formatLocalTime({ iso: build.startedAt })}`;
-
-	return <p className="text-muted-foreground text-sm">Built from the ticket body{progress}</p>;
-};
-
-/** Fetched after the page paints, and drawn only once a plan has evidence; the count keeps a part-built total honest. */
-const EvidenceTotals = ({ name }: { name: string }) => {
-	const { data: totals } = useQuery(workOrderEvidenceQueryOptions({ name }));
-
-	if (totals === undefined || totals.plansCovered === 0) {
-		return null;
-	}
-
-	return (
-		<SiteSection title="Evidence">
-			<EvidenceHeadlineRow headline={totals.headline} />
-			<p className="text-muted-foreground text-sm">
-				Across {totals.plansCovered} of {totals.plansCounted} plans
-			</p>
-			{totals.problems.map((problem) => (
-				<p key={problem} className="text-sm">
-					{problem}
-				</p>
-			))}
-		</SiteSection>
-	);
-};
-
-const PlansSection = ({ view }: { view: WorkOrderView }) => (
-	<SiteSection title="Plans">
-		{view.builtFromTicketBody ? <TicketBodyNote build={view.ticketBodyBuild} /> : null}
-		{view.plans.length === 0 && !view.builtFromTicketBody ? <p className="text-muted-foreground text-sm">No plans yet.</p> : null}
-		{view.plans.length === 0 ? null : (
-			<ul className={listClass}>
-				{view.plans.map((plan) => (
-					<li key={plan.id} className={rowClass}>
-						<Link
-							to="/app/work-orders/$workOrder/plans/$plan"
-							params={{ workOrder: view.summary.name, plan: plan.id }}
-							className="font-bold text-drop-navy hover:text-primary"
-						>
-							{plan.title}
-						</Link>
-						<span className="font-mono text-muted-foreground text-xs">{plan.id}</span>
-						<MetadataTag>{progressLabels[plan.progress]}</MetadataTag>
-						{plan.exclusion === undefined ? null : <span className="text-muted-foreground">Excluded — {plan.exclusion.reason}</span>}
-					</li>
-				))}
-			</ul>
-		)}
-	</SiteSection>
-);
-
-const ShipResultNote = ({ shipResult }: { shipResult: NonNullable<WorkOrderView['shipResult']> }) => (
-	<div className="flex flex-col gap-2 text-sm">
-		<p>
-			{shipResult.status === ShipStatus.Shipped ? 'Shipped' : 'Blocked'}
-			{shipResult.reason === undefined ? null : <span className="font-mono"> · {shipResult.reason}</span>}
+/** Why the last ship stopped, directly under the status it explains. */
+const BlockedNote = ({ shipResult }: { shipResult: NonNullable<WorkOrderView['shipResult']> }) => (
+	<div className="flex flex-col gap-2 rounded-2xl border border-border bg-muted/40 px-5 py-4 text-sm">
+		<p className="font-semibold">
+			The last ship was blocked
+			{shipResult.reason === undefined ? null : <span className="font-mono font-normal"> · {shipResult.reason}</span>}
 		</p>
 		{shipResult.detail === undefined ? null : <p className="text-muted-foreground">{shipResult.detail}</p>}
 		{shipResult.failingChecks.length === 0 ? null : (
@@ -126,37 +45,88 @@ const ShipResultNote = ({ shipResult }: { shipResult: NonNullable<WorkOrderView[
 	</div>
 );
 
-const ShipSection = ({ view }: { view: WorkOrderView }) => (
-	<SiteSection title="Ship">
-		{view.shipResult === undefined ? null : <ShipResultNote shipResult={view.shipResult} />}
-		{view.shipSteps.length === 0 ? null : (
-			<ul className={listClass}>
-				{view.shipSteps.map((step) => (
-					<li key={step.id} className={rowClass}>
-						<span className="font-mono md:w-40">{step.id}</span>
-						<span className="md:w-32">{step.status === undefined ? 'not run' : runStatusLabels[step.status]}</span>
-						<span className="text-muted-foreground">{formatDuration({ ms: step.durationMs })}</span>
-					</li>
-				))}
-			</ul>
-		)}
-		{view.shipResult === undefined && view.shipSteps.length === 0 ? <p className="text-muted-foreground text-sm">Not shipped yet.</p> : null}
-	</SiteSection>
+/** Where the work order stands, then one line saying where the work lives, when it merged and what all its plans cost; a total that misses a plan says how many it covers. The ticket is plain text: nothing on disk holds its link, and the app never asks the tracker. */
+const WorkOrderHeader = ({ view, totals }: { view: WorkOrderView; totals: WorkOrderEvidenceTotals | undefined }) => {
+	const recorded = totals === undefined || totals.plansCovered === 0 ? undefined : totals;
+	const mergedAt = recorded?.headline.mergedAt;
+
+	return (
+		<header className="flex flex-col gap-5">
+			<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+				<h1 className="break-words font-extrabold text-3xl text-drop-navy tracking-tight [text-box:trim-both_ex_alphabetic] md:text-4xl">
+					{titleOf({ view })}
+				</h1>
+				<span className={cn('rounded-full border px-4 py-1.5 font-semibold text-sm', workOrderStatusBadgeClasses[view.summary.status])}>
+					{workOrderStatusLabels[view.summary.status]}
+				</span>
+			</div>
+			<p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-sm">
+				<WorkLocation branch={view.summary.branch} prUrl={view.summary.prUrl} />
+				{mergedAt === undefined ? null : <span>Merged {formatLocalTime({ iso: mergedAt })}</span>}
+				{view.mode === WorkOrderMode.MultiplePlan ? <span>Multiple plans</span> : null}
+				{recorded?.headline.recordedCostUsd === undefined ? null : (
+					<span>
+						<span className="font-semibold text-drop-navy">{formatCost({ usd: recorded.headline.recordedCostUsd.value })}</span> recorded cost
+						{recorded.plansCovered === recorded.plansCounted ? null : ` for ${recorded.plansCovered} of ${recorded.plansCounted} plans`}
+					</span>
+				)}
+			</p>
+			{view.shipResult?.status === ShipStatus.Blocked ? <BlockedNote shipResult={view.shipResult} /> : null}
+			{(totals?.problems ?? []).map((problem) => (
+				<p key={problem} className="text-sm">
+					{problem}
+				</p>
+			))}
+		</header>
+	);
+};
+
+/** A work order holding no plan 001 in single-plan mode is built from the ticket body, with how far that build got. */
+const TicketBodyNote = ({ build }: { build: WorkOrderView['ticketBodyBuild'] }) => {
+	const progress = build === undefined ? '' : ` · ${planProgressLabels[build.progress]} since ${formatLocalTime({ iso: build.startedAt })}`;
+
+	return <p className="text-muted-foreground text-sm">Built from the ticket body{progress}</p>;
+};
+
+/** The plan's own figures, fetched after the page paints, each under its label; a plan with none recorded yet shows only its name and stage. */
+const PlanFigures = ({ workOrder, plan }: { workOrder: string; plan: string }) => {
+	const { data: evidence } = useQuery(planEvidenceQueryOptions({ workOrder, plan }));
+	const figures = evidence === undefined ? [] : describePlanFigures({ evidence });
+
+	return figures.length === 0 ? null : <FigureList figures={figures} className="shrink-0" />;
+};
+
+const PlanCard = ({ workOrder, plan }: { workOrder: string; plan: WorkOrderView['plans'][number] }) => (
+	<li>
+		<Link
+			to="/app/work-orders/$workOrder/plans/$plan"
+			params={{ workOrder, plan: plan.id }}
+			className="group flex flex-wrap items-center gap-x-8 gap-y-4 rounded-2xl border border-border bg-card px-6 py-5 shadow-sm transition-colors hover:border-primary"
+		>
+			<span className="flex min-w-0 flex-1 flex-col gap-1.5">
+				<span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+					<span className="font-bold text-drop-navy text-lg">{plan.title}</span>
+					<span className="rounded-md bg-muted px-2.5 py-0.5 text-muted-foreground-strong text-sm">{planProgressLabels[plan.progress]}</span>
+					{plan.exclusion === undefined ? null : <span className="text-muted-foreground text-sm">Excluded — {plan.exclusion.reason}</span>}
+				</span>
+				<span className="font-mono text-muted-foreground text-xs">{plan.id}</span>
+			</span>
+			<PlanFigures workOrder={workOrder} plan={plan.id} />
+			<ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-drop-navy" />
+		</Link>
+	</li>
 );
 
-const HistorySection = ({ view }: { view: WorkOrderView }) => (
-	<SiteSection title="History">
-		{view.history.length === 0 ? (
-			<p className="text-muted-foreground text-sm">Nothing recorded yet.</p>
-		) : (
-			<ol className={listClass}>
-				{view.history.map((event) => (
-					<li key={`${event.at}-${event.detail}`} className={rowClass}>
-						<span className="shrink-0 text-muted-foreground text-xs">{formatLocalTime({ iso: event.at })}</span>
-						<span>{event.detail}</span>
-					</li>
+const PlansSection = ({ view }: { view: WorkOrderView }) => (
+	<SiteSection title="Plans">
+		{view.builtFromTicketBody ? <TicketBodyNote build={view.ticketBodyBuild} /> : null}
+		{view.plans.length === 0 && !view.builtFromTicketBody ? <p className="text-muted-foreground text-sm">No plans yet.</p> : null}
+		{view.plans.length === 0 ? null : (
+			<ul className="flex flex-col gap-4">
+				{view.plans.map((plan) => (
+					<PlanCard key={plan.id} workOrder={view.summary.name} plan={plan} />
 				))}
-			</ol>
+			</ul>
 		)}
 	</SiteSection>
 );
@@ -166,17 +136,17 @@ interface Props {
 	name: string;
 }
 
-/** One work order: its plans, how its ship went, and everything its record holds in history. */
+/** One work order: where it stands, then its plans as the way in. Then how its ship went, step by step, and what its record holds. */
 export const WorkOrderScreen = ({ name }: Props) => {
 	const { data: view } = useSuspenseQuery(workOrderViewQueryOptions({ name }));
+	const { data: totals } = useQuery(workOrderEvidenceQueryOptions({ name }));
 
 	return (
 		<SitePageFrame crumbs={[{ label: 'Work orders', link: { to: '/app' } }, { label: name }]}>
-			<WorkOrderHeader view={view} />
-			<EvidenceTotals name={name} />
+			<WorkOrderHeader view={view} totals={totals} />
 			<PlansSection view={view} />
-			<ShipSection view={view} />
-			<HistorySection view={view} />
+			{view.shipSteps.length === 0 ? null : <ShipPipeline steps={view.shipSteps} />}
+			<ActivityTimeline history={view.history} prUrl={view.summary.prUrl} />
 		</SitePageFrame>
 	);
 };

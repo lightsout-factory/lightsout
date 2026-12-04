@@ -1,4 +1,5 @@
 import { buildLedgerTestWriterInvocation } from '#src/agents/buildLedgerTestWriterInvocation.ts';
+import { ledgerTestsStepId } from '#src/common/constants/ledgerTestsStepId.ts';
 import { runFormatter } from '#src/common/processes/runFormatter.ts';
 import type { LedgerRow } from '#src/contracts/plan/ledger/LedgerRow.ts';
 import { RunStatus } from '#src/contracts/run/RunStatus.ts';
@@ -18,7 +19,7 @@ import { groupLedgerRows } from '#src/pipeline/steps/ledger/groupLedgerRows.ts';
 import { missingLedgerNames } from '#src/pipeline/steps/ledger/missingLedgerNames.ts';
 import { seedAcceptanceTests } from '#src/pipeline/steps/ledger/seedAcceptanceTests.ts';
 
-const stepId = 'write-ledger-tests';
+const stepId = ledgerTestsStepId;
 
 interface Params {
 	run: PipelineRun;

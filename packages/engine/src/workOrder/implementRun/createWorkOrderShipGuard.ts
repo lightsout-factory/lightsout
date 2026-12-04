@@ -99,6 +99,7 @@ export const createWorkOrderShipGuard = ({ config, env, onProgress }: Params): S
 					record: { ...current, shipped: { at, planIds, mergeCommit } },
 					kind: WorkOrderEventKind.Shipped,
 					detail: describeShipped({ record: current, planIds, mergeCommit }),
+					planIds,
 					at,
 				});
 			},

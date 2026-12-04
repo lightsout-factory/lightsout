@@ -96,6 +96,7 @@ export const requestWorkOrderShip = ({ cwd, name, plans, config, env, onProgress
 				record: { ...record, shipRequest: { planIds, requestedAt: at } },
 				kind: WorkOrderEventKind.ShipRequested,
 				detail: `work order ${name} is to ship once ${planIds.join(', ')} are implemented`,
+				planIds,
 				at,
 			});
 		},
