@@ -134758,6 +134758,9 @@ var BuildMode = {
   MoveFoldersAndFiles: "move-folders-and-files"
 };
 
+// src/common/constants/ledgerTestsStepId.ts
+var ledgerTestsStepId = "write-ledger-tests";
+
 // src/agents/common/listSection.ts
 var listSection = ({ heading, intro, items, rules }) => items.length === 0 ? void 0 : [`# ${heading}`, "", intro, "", ...items, "", ...rules].join("\n");
 
@@ -151257,7 +151260,7 @@ var missingLedgerNames = async ({ cwd, testFile, testNames }) => {
 var seedAcceptanceTests = ({ rows }) => rows.map(({ criterion, testFile, testName, gate }) => ({ criterion, testFile, testName, gate }));
 
 // src/pipeline/steps/buildSteps/writeLedgerTestsStep/writeLedgerTestsStep.ts
-var stepId = "write-ledger-tests";
+var stepId = ledgerTestsStepId;
 var namesOf = ({ assignment }) => assignment.rows.map((row) => row.testName);
 var spawnLedgerWriter = async ({
   context,
@@ -151744,7 +151747,7 @@ var buildSteps = ({ run, gitPrefix, planContent, overviewContent, standards, tes
     ...buildLedgerLintSteps({ run, malformedLines: plan.malformedLedgerLines }),
     { id: "clean-slate", run: cleanSlateStep({ run, ledgerGates }) },
     {
-      id: "write-ledger-tests",
+      id: ledgerTestsStepId,
       skip: () => ledgerSkipReason({ buildMode: planBuildMode.buildMode, ledgerRows: plan.ledger.length }),
       run: writeLedgerTestsStep({ run, gitPrefix, planContent, overviewContent, rows: plan.ledger, testStandards, movePaths, deletePaths })
     },
